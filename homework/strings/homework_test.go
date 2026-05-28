@@ -2,6 +2,7 @@ package main
 
 import (
 	"reflect"
+	"sync/atomic"
 	"testing"
 	"unsafe"
 
@@ -10,28 +11,50 @@ import (
 
 type COWBuffer struct {
 	data []byte
-	refs *int
-	// need to implement
+	refs *atomic.Int32
 }
 
 func NewCOWBuffer(data []byte) COWBuffer {
-	return COWBuffer{} // need to implement
+	refs := new(atomic.Int32)
+	refs.Store(1)
+	return COWBuffer{
+		data: data,
+		refs: refs,
+	}
 }
 
 func (b *COWBuffer) Clone() COWBuffer {
-	return COWBuffer{} // need to implement
+	b.refs.Add(1)
+	return *b
 }
 
 func (b *COWBuffer) Close() {
-	// need to implement
+	if b.refs.Add(-1) == 0 {
+		b.refs = nil
+		b.data = nil
+	}
 }
 
 func (b *COWBuffer) Update(index int, value byte) bool {
-	return false // need to implement
+	if index < 0 || index >= len(b.data) {
+		return false
+	}
+	if b.refs.Load() == 1 {
+		b.data[index] = value
+		return true
+	}
+	newData := append([]byte(nil), b.data...)
+	newData[index] = value
+	b.refs.Add(-1)
+	b.data = newData
+	newRefs := new(atomic.Int32)
+	newRefs.Store(1)
+	b.refs = newRefs
+	return true
 }
 
 func (b *COWBuffer) String() string {
-	return "" // need to implement
+	return unsafe.String(unsafe.SliceData(b.data), len(b.data))
 }
 
 func TestCOWBuffer(t *testing.T) {
