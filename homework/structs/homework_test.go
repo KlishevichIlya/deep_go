@@ -12,79 +12,81 @@ type Option func(*GamePerson)
 
 func WithName(name string) func(*GamePerson) {
 	return func(person *GamePerson) {
-		// need to implement
+		copy(person.name[:], name)
 	}
 }
 
 func WithCoordinates(x, y, z int) func(*GamePerson) {
 	return func(person *GamePerson) {
-		// need to implement
+		person.x = int32(x)
+		person.y = int32(y)
+		person.z = int32(z)
 	}
 }
 
 func WithGold(gold int) func(*GamePerson) {
 	return func(person *GamePerson) {
-		// need to implement
+		person.gold = int32(gold)
 	}
 }
 
 func WithMana(mana int) func(*GamePerson) {
 	return func(person *GamePerson) {
-		// need to implement
+		person.setBits(manaOffset, 10, mana)
 	}
 }
 
 func WithHealth(health int) func(*GamePerson) {
 	return func(person *GamePerson) {
-		// need to implement
+		person.setBits(healthOffset, 10, health)
 	}
 }
 
 func WithRespect(respect int) func(*GamePerson) {
 	return func(person *GamePerson) {
-		// need to implement
+		person.setBits(respectOffset, 4, respect)
 	}
 }
 
 func WithStrength(strength int) func(*GamePerson) {
 	return func(person *GamePerson) {
-		// need to implement
+		person.setBits(strengthOffset, 4, strength)
 	}
 }
 
 func WithExperience(experience int) func(*GamePerson) {
 	return func(person *GamePerson) {
-		// need to implement
+		person.setBits(experienceOffset, 4, experience)
 	}
 }
 
 func WithLevel(level int) func(*GamePerson) {
 	return func(person *GamePerson) {
-		// need to implement
+		person.setBits(levelOffset, 4, level)
 	}
 }
 
 func WithHouse() func(*GamePerson) {
 	return func(person *GamePerson) {
-		// need to implement
+		person.setBits(houseOffset, 1, 1)
 	}
 }
 
 func WithGun() func(*GamePerson) {
 	return func(person *GamePerson) {
-		// need to implement
+		person.setBits(gunOffset, 1, 1)
 	}
 }
 
 func WithFamily() func(*GamePerson) {
 	return func(person *GamePerson) {
-		// need to implement
+		person.setBits(familyOffset, 1, 1)
 	}
 }
 
 func WithType(personType int) func(*GamePerson) {
 	return func(person *GamePerson) {
-		// need to implement
+		person.setBits(typeOffset, 2, personType)
 	}
 }
 
@@ -95,87 +97,121 @@ const (
 )
 
 type GamePerson struct {
-	// need to implement
+	x, y, z, gold int32
+	name          [42]byte
+	extra         [6]byte
+}
+
+const (
+	manaOffset       = 0
+	healthOffset     = 10
+	respectOffset    = 20
+	strengthOffset   = 24
+	experienceOffset = 28
+	levelOffset      = 32
+	typeOffset       = 36
+	houseOffset      = 38
+	gunOffset        = 39
+	familyOffset     = 40
+)
+
+func (p *GamePerson) getBits(offset, count int) int {
+	var result int
+	for i := 0; i < count; i++ {
+		bit := offset + i
+		byteIndex := bit / 8
+		bitIndex := bit % 8
+		if p.extra[byteIndex]&(1<<bitIndex) != 0 {
+			result |= (1 << i)
+		}
+	}
+	return result
+}
+
+func (p *GamePerson) setBits(offset, count, value int) {
+	for i := 0; i < count; i++ {
+		bit := offset + i
+		byteIndex := bit / 8
+		bitIndex := bit % 8
+		if value&(1<<i) != 0 {
+			p.extra[byteIndex] |= 1 << bitIndex
+		} else {
+			p.extra[byteIndex] &^= 1 << bitIndex
+		}
+
+	}
 }
 
 func NewGamePerson(options ...Option) GamePerson {
-	// need to implement
-	return GamePerson{}
+	gp := GamePerson{}
+	for _, opt := range options {
+		opt(&gp)
+	}
+	return gp
 }
 
 func (p *GamePerson) Name() string {
-	// need to implement
-	return ""
+	end := 0
+	for end < len(p.name) && p.name[end] != 0 {
+		end++
+	}
+	return string(p.name[:end])
 }
 
 func (p *GamePerson) X() int {
-	// need to implement
-	return 0
+	return int(p.x)
 }
 
 func (p *GamePerson) Y() int {
-	// need to implement
-	return 0
+	return int(p.y)
 }
 
 func (p *GamePerson) Z() int {
-	// need to implement
-	return 0
+	return int(p.z)
 }
 
 func (p *GamePerson) Gold() int {
-	// need to implement
-	return 0
+	return int(p.gold)
 }
 
 func (p *GamePerson) Mana() int {
-	// need to implement
-	return 0
+	return p.getBits(manaOffset, 10)
 }
 
 func (p *GamePerson) Health() int {
-	// need to implement
-	return 0
+	return p.getBits(healthOffset, 10)
 }
 
 func (p *GamePerson) Respect() int {
-	// need to implement
-	return 0
+	return p.getBits(respectOffset, 4)
 }
 
 func (p *GamePerson) Strength() int {
-	// need to implement
-	return 0
+	return p.getBits(strengthOffset, 4)
 }
 
 func (p *GamePerson) Experience() int {
-	// need to implement
-	return 0
+	return p.getBits(experienceOffset, 4)
 }
 
 func (p *GamePerson) Level() int {
-	// need to implement
-	return 0
+	return p.getBits(levelOffset, 4)
 }
 
 func (p *GamePerson) HasHouse() bool {
-	// need to implement
-	return false
+	return p.getBits(houseOffset, 1) != 0
 }
 
 func (p *GamePerson) HasGun() bool {
-	// need to implement
-	return false
+	return p.getBits(gunOffset, 1) != 0
 }
 
 func (p *GamePerson) HasFamilty() bool {
-	// need to implement
-	return false
+	return p.getBits(familyOffset, 1) != 0
 }
 
 func (p *GamePerson) Type() int {
-	// need to implement
-	return 0
+	return p.getBits(typeOffset, 2)
 }
 
 func TestGamePerson(t *testing.T) {
