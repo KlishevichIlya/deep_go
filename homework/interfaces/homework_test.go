@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -18,21 +19,42 @@ type MessageService struct {
 }
 
 type Container struct {
-	// need to implement
+	services map[string]func() interface{}
 }
 
 func NewContainer() *Container {
-	// need to implement
-	return &Container{}
+	return &Container{
+		services: make(map[string]func() interface{}),
+	}
 }
 
 func (c *Container) RegisterType(name string, constructor interface{}) {
-	// need to implement
+	ctr, ok := constructor.(func() interface{})
+	if !ok {
+		panic("constructor must be a function that returns an interface{}")
+	}
+	c.services[name] = ctr
 }
 
 func (c *Container) Resolve(name string) (interface{}, error) {
-	// need to implement
-	return nil, nil
+	d, ok := c.services[name]
+	if !ok {
+		return nil, errors.New("Type was not registered: " + name)
+	}
+	return d(), nil
+}
+
+// Реализовал eager логику. Для Lazy нужно менять Resolve и работать через sync.Once видимо.
+// Показалось, что такая реализация чище для домашки.
+func (c *Container) RegisterSingletonType(name string, constructor interface{}) {
+	ctr, ok := constructor.(func() interface{})
+	if !ok {
+		panic("constructor must be a function that returns an interface{}")
+	}
+	s := ctr()
+	c.services[name] = func() interface{} {
+		return s
+	}
 }
 
 func TestDIContainer(t *testing.T) {
